@@ -18,7 +18,8 @@ set "PATH=C:\msys64\ucrt64\bin;%PATH%"
 pushd "%ROOT%"
 rem Fixed image base + no PE timestamp keep the output reproducible:
 rem the same source and toolchain always produce the same SHA-256.
-"%GXX%" -O2 -std=c++17 -shared -Wall -Wextra -Wno-cast-function-type -s ^
+rem No -s: keep the symbol table so the DLL is readable in any PE inspector.
+"%GXX%" -O2 -std=c++17 -shared -Wall -Wextra -Wno-cast-function-type ^
     -o build\itp_hook.dll dllmain.cpp ^
     -static -static-libgcc -static-libstdc++ ^
     -Wl,--image-base,0x180000000 -Wl,--no-insert-timestamp

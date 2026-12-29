@@ -29,7 +29,8 @@ pushd "%ROOT%"
 
 rem 1. Build the hook DLL that gets embedded into the exe.
 rem Fixed image base + no PE timestamp keep the output reproducible.
-"%GXX%" -O2 -std=c++17 -shared -Wall -Wextra -Wno-cast-function-type -s ^
+rem No -s: the DLL keeps its symbol table so anyone can inspect function names.
+"%GXX%" -O2 -std=c++17 -shared -Wall -Wextra -Wno-cast-function-type ^
     -o build\itp_hook.dll dllmain.cpp ^
     -static -static-libgcc -static-libstdc++ ^
     -Wl,--image-base,0x180000000 -Wl,--no-insert-timestamp
@@ -39,10 +40,10 @@ rem 2. Pack the DLL bytes and the icon into one resource object.
 "%WRES%" -I build -I . -i itp.rc -O coff -o build\itp_res.o
 if errorlevel 1 goto fail
 
-rem 3. Build the single-file GUI executable.
+rem 3. Build the single-file GUI executable (symbols kept readable too).
 "%GXX%" -O2 -std=c++17 -municode -mwindows -Wall -Wextra ^
     -o build\ITP_BYPASS.exe loader.cpp build\itp_res.o ^
-    -luser32 -lgdi32 -ldwmapi -static -static-libgcc -static-libstdc++ -s ^
+    -luser32 -lgdi32 -ldwmapi -static -static-libgcc -static-libstdc++ ^
     -Wl,--image-base,0x140000000 -Wl,--no-insert-timestamp
 if errorlevel 1 goto fail
 
