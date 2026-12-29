@@ -1,0 +1,67 @@
+name: build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSYS2 UCRT64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-binutils
+
+      - name: Build
+        shell: cmd
+        run: build.bat
+
+      - name: Verify hashes against SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $gxx = (& 'C:\msys64\ucrt64\bin\g++.exe' --version | Select-Object -First 1)
+          Write-Host "Compiler: $gxx"
+          $pinned = $gxx -match '16\.2\.0'
+          $ok = $true
+          Get-Content SHA256SUMS.txt | ForEach-Object {
+            if ($_ -match '^([0-9a-fA-F]{64})\s+(.+)$') {
+              $expected = $Matches[1].ToLower()
+              $rel = $Matches[2].Trim()
+              $actual = (Get-FileHash -Algorithm SHA256 $rel).Hash.ToLower()
+              if ($actual -eq $expected) {
+                Write-Host "OK   $rel  $actual"
+              } else {
+                Write-Host "DIFF $rel"
+                Write-Host "  committed $expected"
+                Write-Host "  rebuilt   $actual"
+                $ok = $false
+              }
+            }
+          }
+          if (-not $ok) {
+            if ($pinned) {
+              Write-Error "Rebuilt binaries differ from committed hashes with the pinned toolchain."
+              exit 1
+            }
+            Write-Host "::warning::MSYS2 g++ is not the pinned 16.2.0, so byte-identical output is not expected. Source compiled successfully."
+          }
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: itp-bypass-windows
+          path: |
+            build/itp_hook.dll
+            build/ITP_BYPASS.exe

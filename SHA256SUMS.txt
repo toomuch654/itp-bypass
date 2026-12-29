@@ -1,0 +1,2 @@
+671ae15fdde402eeea014d1adcde64cacaa2b660d90e8a910abf53e1b9803f3d  build/itp_hook.dll
+05fa4889021c42b9cf1716c451aba139ba10393fee5cc4e9bb1dbc43a7aac16f  build/ITP_BYPASS.exe
