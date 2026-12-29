@@ -28,23 +28,25 @@ jobs:
       - name: Build
         shell: cmd
         env:
-          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
+          MSYS2_ROOT: ${{ steps.msys2.outputs['msys2-location'] }}
         run: |
-          if defined MSYS2_LOCATION set "PATH=%MSYS2_LOCATION%\ucrt64\bin;%PATH%"
-          set "PATH=C:\msys64\ucrt64\bin;%PATH%"
+          if defined MSYS2_ROOT set "PATH=%MSYS2_ROOT%\ucrt64\bin;%PATH%"
+          if exist "C:\msys64\ucrt64\bin\g++.exe" set "PATH=C:\msys64\ucrt64\bin;%PATH%"
           build.bat
 
       - name: Verify hashes against SHA256SUMS.txt
         shell: pwsh
         env:
-          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
+          MSYS2_ROOT: ${{ steps.msys2.outputs['msys2-location'] }}
         run: |
+          Write-Host "MSYS2_ROOT=$env:MSYS2_ROOT"
           $candidates = @()
-          if ($env:MSYS2_LOCATION) { $candidates += (Join-Path $env:MSYS2_LOCATION 'ucrt64\bin\g++.exe') }
+          if ($env:MSYS2_ROOT) { $candidates += (Join-Path $env:MSYS2_ROOT 'ucrt64\bin\g++.exe') }
           $candidates += 'C:\msys64\ucrt64\bin\g++.exe'
           $cmd = Get-Command g++ -ErrorAction SilentlyContinue
           if ($cmd) { $candidates += $cmd.Source }
-          $gxx = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+          $candidates = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+          $gxx = $candidates | Select-Object -First 1
           $pinned = $false
           if ($gxx) {
             $gxxVer = (& $gxx --version | Select-Object -First 1)
